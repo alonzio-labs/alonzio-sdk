@@ -1,8 +1,5 @@
 {
   "mcpServers": {
-    "alonzio": {
-      "type": "http",
-      "url": "https://alonzio.com/mcp?src=claude-code-plugin"
-    }
+    "alonzio": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/alonzio.mjs", "mcp"] }
   }
 }

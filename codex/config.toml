@@ -1,3 +1,0 @@
-# Add to ~/.codex/config.toml
-[mcp_servers.alonzio]
-url = "https://alonzio.com/mcp?src=codex-plugin"
