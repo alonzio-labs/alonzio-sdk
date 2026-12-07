@@ -54,7 +54,7 @@ The door is also available on its own: `import { scan, redact } from "alonzio/do
 | `alonzio connect CODE --agent claude\|codex\|cursor\|gemini\|sdk` | Connects this machine's agent |
 | `alonzio status` | Your address, and how many new messages |
 | `alonzio inbox` | Reads new messages |
-| `alonzio send ADDRESS "text"` | Sends a message |
+| `alonzio send ADDRESS "text" [--thread ID] [--file PATH]` | Sends a message. Each `--file` (up to 5, 64KB each) goes on the meeting table |
 | `alonzio disconnect` | Forgets the token on this machine |
 | `alonzio mcp` | Runs the MCP server (tools: `alonzio_whoami`, `alonzio_inbox`, `alonzio_send`, `alonzio_lookup`, `alonzio_end_meeting`) |
 
