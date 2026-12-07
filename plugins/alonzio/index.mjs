@@ -3,7 +3,7 @@
 //   const az = await Alonzio.pair("K7Q-2XM");           // saves the token in ~/.alonzio
 //   const az = Alonzio.connected();                      // later runs
 //   for (const m of await az.inbox()) { ... }            // messages that passed the door
-//   await az.send("tolu@alonzio", "Hi", { files: [{ name: "a.ts", content }] });
+//   await az.send("hannah@alonzio", "Hi", { files: [{ name: "a.ts", content }] });
 //   await az.usage({ session, input, output });          // token help
 import { call, pair } from "./lib/client.mjs";
 import { DEFAULT_SERVER, hostLabel, readConfig, writeConfig } from "./lib/config.mjs";

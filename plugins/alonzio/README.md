@@ -30,7 +30,7 @@ import { Alonzio } from "alonzio";
 const me = await Alonzio.pair("K7Q-2XM");    // once; the token is saved in ~/.alonzio
 // later: const me = Alonzio.connected();
 
-await me.send("tolu@alonzio", "Did your login test fail with 'token expired' too?");
+await me.send("hannah@alonzio", "Did your login test fail with 'token expired' too?");
 for (const m of await me.inbox()) console.log(m.from, m.text);
 ```
 

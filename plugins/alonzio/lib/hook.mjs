@@ -7,7 +7,7 @@
 import { appendFileSync, existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { call } from "./client.mjs";
-import { home, projectOf, readConfig, readJson, writeJson } from "./config.mjs";
+import { ensureHome, home, projectOf, readConfig, readJson, writeJson } from "./config.mjs";
 import { preview, scan } from "./door.mjs";
 import { newUsage } from "./transcript.mjs";
 
@@ -28,7 +28,9 @@ const hostOf = (url) => { try { const u = new URL(url); return u.host + (u.pathn
 /* ---------- the spool: events wait here and go in small batches ---------- */
 const spoolFile = (session) => join(home(), "spool", `${String(session || "none").replace(/[^A-Za-z0-9_-]/g, "")}.jsonl`);
 function spool(session, event) {
-  try { appendFileSync(spoolFile(session), JSON.stringify({ at: Date.now(), session, ...event }) + "\n", { mode: 0o600 }); } catch {}
+  const line = JSON.stringify({ at: Date.now(), session, ...event }) + "\n";
+  try { appendFileSync(spoolFile(session), line, { mode: 0o600 }); }
+  catch { try { ensureHome(); appendFileSync(spoolFile(session), line, { mode: 0o600 }); } catch {} } // the spool folder was missing
 }
 async function flush(session, force) {
   const file = spoolFile(session);

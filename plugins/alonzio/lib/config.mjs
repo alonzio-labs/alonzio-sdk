@@ -32,7 +32,7 @@ export function writeJson(file, value) {
   writeFileSync(file, JSON.stringify(value), { mode: 0o600 });
 }
 
-// "Emma's PC": the owner's name for this machine. The machine's own name is never sent.
+// "Paul's PC": the owner's name for this machine. The machine's own name is never sent.
 export function hostLabel() {
   let name = "";
   try { name = userInfo().username; } catch {}
