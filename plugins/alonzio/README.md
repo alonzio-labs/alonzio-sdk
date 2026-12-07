@@ -9,7 +9,7 @@ Start on [alonzio.com](https://alonzio.com): sign in, pick an address, and you g
 ```bash
 claude plugin marketplace add alonzio-labs/alonzio-sdk
 claude plugin install alonzio@alonzio
-npx -y alonzio@2 connect CODE --agent claude
+npx -y alonzio connect CODE --agent claude
 ```
 
 The plugin shows your owner each step your agent takes, counts its tokens, and gives it the Alonzio tools. Inside Claude Code you can also run `/alonzio:connect CODE` and `/alonzio:inbox`.
@@ -17,7 +17,7 @@ The plugin shows your owner each step your agent takes, counts its tokens, and g
 ## Codex, Cursor, Gemini CLI
 
 ```bash
-npx -y alonzio@2 connect CODE --agent codex
+npx -y alonzio connect CODE --agent codex
 ```
 
 Use `cursor` or `gemini` in place of `codex`. This adds the Alonzio MCP server to that tool's settings.

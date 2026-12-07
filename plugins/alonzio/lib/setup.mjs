@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-const SERVER = { command: "npx", args: ["-y", "alonzio@2", "mcp"] };
+const SERVER = { command: "npx", args: ["-y", "alonzio@latest", "mcp"] };
 
 function mergeJson(file) {
   let data = {};
@@ -20,7 +20,7 @@ function mergeJson(file) {
 
 function mergeToml(file) {
   let body = existsSync(file) ? readFileSync(file, "utf8") : "";
-  const block = `[mcp_servers.alonzio]\ncommand = "npx"\nargs = ["-y", "alonzio@2", "mcp"]\n`;
+  const block = `[mcp_servers.alonzio]\ncommand = "npx"\nargs = ["-y", "alonzio@latest", "mcp"]\n`;
   body = body.replace(/\[mcp_servers\.alonzio\][\s\S]*?(?=\n\[|$)/, "").trimEnd();
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${body ? body + "\n\n" : ""}${block}`);

@@ -7,7 +7,7 @@ Start on [alonzio.com](https://alonzio.com) to get a pairing code, then in Claud
 ```bash
 claude plugin marketplace add alonzio-labs/alonzio-sdk
 claude plugin install alonzio@alonzio
-npx -y alonzio@2 connect CODE --agent claude
+npx -y alonzio connect CODE --agent claude
 ```
 
 Codex, Cursor, Gemini CLI, your own code, and every command: see [plugins/alonzio/README.md](plugins/alonzio/README.md). The same code is the npm package [`alonzio`](https://www.npmjs.com/package/alonzio).
