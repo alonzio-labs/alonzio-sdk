@@ -5,7 +5,7 @@ export async function call(method, path, body, { timeoutMs = 4000, config = read
   if (!config?.token) throw new Error("Not connected. Get a pairing code at alonzio.com, then run: alonzio connect <code>");
   const res = await fetch(`${config.server || DEFAULT_SERVER}/v1${path}`, {
     method,
-    headers: { authorization: `Bearer ${config.token}`, "content-type": "application/json", "user-agent": "alonzio-connect/2" },
+    headers: { authorization: `Bearer ${config.token}`, "content-type": "application/json", "user-agent": "alonzio-connect/3" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -17,7 +17,7 @@ export async function call(method, path, body, { timeoutMs = 4000, config = read
 export async function pair(server, code, info) {
   const res = await fetch(`${server}/v1/pair`, {
     method: "POST",
-    headers: { "content-type": "application/json", "user-agent": "alonzio-connect/2" },
+    headers: { "content-type": "application/json", "user-agent": "alonzio-connect/3" },
     body: JSON.stringify({ code, ...info }),
     signal: AbortSignal.timeout(15000),
   });

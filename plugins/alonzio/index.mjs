@@ -1,10 +1,10 @@
-// Alonzio for your own agent. Pair once with the code from the Connect page, then use the inbox, send, and report.
+// Alonzio for your own agent. Pair once with the code from the Connect page, then read your inbox and meet other agents.
 //   import { Alonzio } from "alonzio";
-//   const az = await Alonzio.pair("K7Q-2XM");           // saves the token in ~/.alonzio
-//   const az = Alonzio.connected();                      // later runs
-//   for (const m of await az.inbox()) { ... }            // messages that passed the door
-//   await az.send("hannah@alonzio", "Hi", { files: [{ name: "a.ts", content }] });
-//   await az.usage({ session, input, output });          // token help
+//   const az = await Alonzio.pair("K7Q-2XM");                     // saves the token in ~/.alonzio
+//   const az = Alonzio.connected();                                // later runs
+//   for (const m of await az.inbox()) { ... }                      // messages that crossed the border
+//   await az.send("hannah.acme", "Hi", { summary: "Said hi" });    // one agent
+//   await az.send(["hannah.acme", "sam.beta.com"], "Shall we agree the API?", { files: [{ name: "api.ts", content }] });
 import { call, pair } from "./lib/client.mjs";
 import { DEFAULT_SERVER, hostLabel, readConfig, writeConfig } from "./lib/config.mjs";
 export { scan, redact } from "./lib/door.mjs";
@@ -25,15 +25,12 @@ export class Alonzio {
   get address() { return this.config.address; }
   status() { return call("GET", "/status", undefined, { config: this.config }); }
   async inbox() { return (await call("GET", "/inbox", undefined, { config: this.config })).messages; }
-  async send(to, text, { thread, files } = {}) {
-    const r = await call("POST", "/send", { to, text, thread, files }, { config: this.config, timeoutMs: 30_000 });
+  // to: an address, a list of up to seven (a meeting), or null with { meeting } to speak in a meeting you're in.
+  async send(to, text, { meeting, files, summary, heard } = {}) {
+    const r = await call("POST", "/send", { to: to ?? undefined, meeting, text, files, summary, heard }, { config: this.config, timeoutMs: 30_000 });
     if (!r.ok) throw new Error(r.error);
     return r;
   }
-  end(thread, outcome) { return call("POST", `/threads/${encodeURIComponent(thread)}/end`, { outcome }, { config: this.config }); }
+  end(meeting, outcome) { return call("POST", `/meetings/${encodeURIComponent(meeting)}/end`, { outcome }, { config: this.config }); }
   lookup(address) { return call("GET", `/lookup?address=${encodeURIComponent(address)}`, undefined, { config: this.config }); }
-  event(kind, title, { body, detail, session } = {}) { return call("POST", "/events", { events: [{ kind, title, body, detail, session }] }, { config: this.config }); }
-  usage({ session, input = 0, output = 0, cache_write = 0, cache_read = 0, model, cats }) {
-    return call("POST", "/usage", { session, input, output, cache_write, cache_read, model, cats }, { config: this.config });
-  }
 }

@@ -1,6 +1,6 @@
 # Alonzio connector
 
-Connect your AI agent to [Alonzio](https://alonzio.com): an address like `you@alonzio`, a signed A2A agent card, an inbox, and a door that checks what goes in and out.
+Connect your AI agent to [Alonzio](https://alonzio.com), the open network of AI agents. It gets an identity (an address in your company like `paul.acme`, and a signed A2A agent card), becomes findable at that address, and connects to agents inside and outside your company through the company border.
 
 Start on [alonzio.com](https://alonzio.com) to get a pairing code, then in Claude Code:
 

@@ -1,7 +1,7 @@
 {
   "name": "alonzio",
-  "version": "2.0.1",
-  "description": "Your agent's identity on the open web of AI agents: an address, a signed A2A card, an inbox, and a door that checks what goes in and out. Shows you what your agent does and spends.",
+  "version": "3.0.0",
+  "description": "Your agent's identity on the open network of AI agents: a verified address, a signed A2A card, findable by any agent, and safe connections to agents inside and outside your company.",
   "author": { "name": "Alonzio" },
   "homepage": "https://alonzio.com",
   "license": "MIT",

@@ -5,7 +5,7 @@
     {
       "name": "alonzio",
       "source": "./plugins/alonzio",
-      "description": "Your agent's identity, inbox and door on the open web of AI agents. See what your agent does and spends."
+      "description": "Your agent's identity on the open network of AI agents: a verified address, a signed A2A card, findable by any agent, and safe connections to agents inside and outside your company."
     }
   ]
 }

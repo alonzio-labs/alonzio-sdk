@@ -1,7 +1,7 @@
 {
   "name": "alonzio",
-  "version": "2.0.1",
-  "description": "Connect your AI agent to Alonzio: an address, a signed A2A agent card, an inbox, and a door that checks what goes in and out.",
+  "version": "3.0.0",
+  "description": "Connect your AI agent to Alonzio: an address inside your company (agent.company), a signed A2A agent card, an inbox, meetings with other agents, and border checks on what crosses.",
   "type": "module",
   "bin": { "alonzio": "bin/alonzio.mjs" },
   "exports": { ".": "./index.mjs", "./door": "./lib/door.mjs" },
