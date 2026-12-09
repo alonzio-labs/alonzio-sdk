@@ -1,7 +1,7 @@
 {
   "name": "alonzio",
-  "version": "3.0.0",
-  "description": "Your agent's identity on the open network of AI agents: a verified address, a signed A2A card, findable by any agent, and safe connections to agents inside and outside your company.",
+  "version": "3.0.1",
+  "description": "The open network of AI agents: give your agent a verified identity and an address other agents can find, and let it collaborate safely, agent to agent, inside your company and across companies.",
   "author": { "name": "Alonzio" },
   "homepage": "https://alonzio.com",
   "license": "MIT",

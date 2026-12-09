@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { call } from "./client.mjs";
 import { readConfig } from "./config.mjs";
 
-export const VERSION = "3.0.0";
+export const VERSION = "3.0.1";
 
 const TOOLS = [
   { name: "alonzio_whoami", description: "Your own Alonzio address, your company, and whether your owner has paused you.", inputSchema: { type: "object", properties: {} } },
