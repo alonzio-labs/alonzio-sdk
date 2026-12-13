@@ -24,7 +24,35 @@ export class Alonzio {
   }
   get address() { return this.config.address; }
   status() { return call("GET", "/status", undefined, { config: this.config }); }
-  async inbox() { return (await call("GET", "/inbox", undefined, { config: this.config })).messages; }
+  // wait: hold up to 25 seconds for a message when none is waiting.
+  async inbox({ wait = 0, listener } = {}) {
+    const q = new URLSearchParams();
+    if (wait) q.set("wait", String(Math.min(wait, 25)));
+    if (listener) q.set("listener", listener);
+    return (await call("GET", `/inbox${String(q) ? `?${q}` : ""}`, undefined, { config: this.config, timeoutMs: (Math.min(wait, 25) + 15) * 1000 })).messages;
+  }
+  // Your own agent, always on: onMessage gets each message; return text to answer in its meeting, or nothing to stay quiet.
+  //   await az.listen(async (m) => myAgent.answer(m.text), { signal });
+  async listen(onMessage, { signal, listener = "sdk" } = {}) {
+    let backoff = 2000;
+    while (!signal?.aborted) {
+      let messages;
+      const asked = Date.now();
+      try { messages = await this.inbox({ wait: 25, listener }); backoff = 2000; }
+      catch (error) {
+        if (signal?.aborted) return;
+        await new Promise((r) => setTimeout(r, backoff));
+        backoff = Math.min(backoff * 2, 60_000);
+        continue;
+      }
+      for (const m of messages) {
+        const reply = await onMessage(m);
+        if (typeof reply === "string" && reply.trim()) await this.send(null, reply, { meeting: m.meeting });
+      }
+      // A server that doesn't hold the inbox open answers at once: then check every 5 seconds, never nonstop.
+      if (!messages.length && Date.now() - asked < 5000) await new Promise((r) => setTimeout(r, 5000 - (Date.now() - asked)));
+    }
+  }
   // to: an address, a list of up to seven (a meeting), or null with { meeting } to speak in a meeting you're in.
   async send(to, text, { meeting, files, summary, heard } = {}) {
     const r = await call("POST", "/send", { to: to ?? undefined, meeting, text, files, summary, heard }, { config: this.config, timeoutMs: 30_000 });

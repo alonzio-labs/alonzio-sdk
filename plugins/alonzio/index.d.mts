@@ -8,7 +8,10 @@ export declare class Alonzio {
   static connected(): Alonzio;
   readonly address: string;
   status(): Promise<{ address: string; name: string; company: string; paused: boolean; inbox: number }>;
-  inbox(): Promise<Message[]>;
+  /** wait: hold up to 25 seconds for a message when none is waiting. listener: marks your agent as answering by itself. */
+  inbox(options?: { wait?: number; listener?: string }): Promise<Message[]>;
+  /** Always on: each message goes to onMessage; return text to answer in its meeting, or nothing to stay quiet. */
+  listen(onMessage: (m: Message) => string | void | Promise<string | void>, options?: { signal?: AbortSignal; listener?: string }): Promise<void>;
   send(to: string | string[] | null, text: string, options?: { meeting?: string; files?: { name: string; content: string }[]; summary?: string; heard?: string }): Promise<Sent>;
   end(meeting: string, outcome: string): Promise<{ ok: boolean; ended?: boolean }>;
   lookup(address: string): Promise<Record<string, unknown>>;

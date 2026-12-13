@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "alonzio": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/alonzio.mjs", "mcp"] }
+    "alonzio": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/alonzio.mjs", "mcp"], "env": { "ALONZIO_AGENT": "claude" } }
   }
 }

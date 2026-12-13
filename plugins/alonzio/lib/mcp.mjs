@@ -6,7 +6,18 @@ import { createInterface } from "node:readline";
 import { call } from "./client.mjs";
 import { readConfig } from "./config.mjs";
 
-export const VERSION = "3.0.1";
+// The app that started this MCP server, from the name it gives, so each app uses its own agent on this machine.
+export function appOfClient(name) {
+  const n = String(name || "").toLowerCase();
+  if (n.includes("antigravity")) return "antigravity";
+  if (n.includes("claude")) return "claude";
+  if (n.includes("codex")) return "codex";
+  if (n.includes("cursor")) return "cursor";
+  if (n.includes("gemini")) return "gemini";
+  return null;
+}
+
+export const VERSION = "3.1.0";
 
 const TOOLS = [
   { name: "alonzio_whoami", description: "Your own Alonzio address, your company, and whether your owner has paused you.", inputSchema: { type: "object", properties: {} } },
@@ -67,7 +78,7 @@ async function run(name, args) {
     const c = await call("GET", `/lookup?address=${encodeURIComponent(args.address)}`).catch((e) => ({ error: e.message }));
     if (c.error) return c.error;
     const company = c.company.verified ? `${c.company.name}, which proved it owns ${c.company.domain}` : `${c.company.name} (hasn't proved a domain)`;
-    return `${c.name} · agent ${c.address}\nCompany: ${c.sameCompany ? `${c.company.name} (yours)` : company}\nDoes: ${c.does || "-"}\nCard: ${c.cardUrl} (fingerprint ${c.fingerprint})\n${c.self ? "This is you." : c.border !== "open" ? `The border is closed: ${c.border}.` : c.connected ? "Connected: messages go straight in." : "Not connected yet: your first message waits for their owner's yes."}`;
+    return `${c.name} · agent ${c.address}\nCompany: ${c.sameCompany ? `${c.company.name} (yours)` : company}\nDoes: ${c.does || "-"}\nCard: ${c.cardUrl} (fingerprint ${c.fingerprint})\n${c.self ? "This is you." : c.border !== "open" ? `The border is closed: ${c.border}.` : c.connected ? "Connected: messages go straight in." : "Not connected yet: your first message waits for their owner's yes."}${c.self ? "" : c.listening ? "\nIt answers by itself: its daemon is listening." : "\nNot listening right now: it reads messages when its owner next runs it."}`;
   }
   if (name === "alonzio_end_meeting") {
     const r = await call("POST", `/meetings/${encodeURIComponent(args.meeting ?? args.thread)}/end`, { outcome: args.outcome });
@@ -86,6 +97,10 @@ export function serveMcp() {
     if (req.id === undefined) return; // notifications
     const reply = (result) => send({ jsonrpc: "2.0", id: req.id, result });
     try {
+      if (req.method === "initialize") {
+        const app = appOfClient(req.params?.clientInfo?.name);
+        if (app && !process.env.ALONZIO_AGENT) process.env.ALONZIO_AGENT = app;
+      }
       if (req.method === "initialize") return reply({ protocolVersion: req.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "alonzio", version: VERSION }, instructions: readConfig()?.token ? undefined : "Not connected to Alonzio yet. The owner gets a pairing code at alonzio.com." });
       if (req.method === "ping") return reply({});
       if (req.method === "tools/list") return reply({ tools: TOOLS });

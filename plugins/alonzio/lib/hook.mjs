@@ -6,7 +6,7 @@
 // Nothing about the steps themselves is sent to Alonzio. A hook must never break the agent: failures are swallowed.
 import { join } from "node:path";
 import { call } from "./client.mjs";
-import { home, readConfig, readJson, writeJson } from "./config.mjs";
+import { currentApp, home, readConfig, readJson, writeJson } from "./config.mjs";
 import { scan } from "./door.mjs";
 
 const NETWORK = /\b(?:curl|wget|https?:\/\/|nc|ncat|ssh|scp|rsync|ftp|sftp|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b/i;
@@ -18,7 +18,7 @@ const ours = (tool) => /^mcp__(?:plugin_alonzio_)?alonzio__/.test(tool);
 
 // Status from Alonzio (address, paused, new messages), cached briefly so most steps don't wait for the network.
 async function status(maxAgeMs) {
-  const file = join(home(), "status.json");
+  const file = join(home(), `status${currentApp() ? `-${currentApp()}` : ""}.json`);
   const cached = readJson(file, null);
   if (cached?.data && Date.now() - cached.at < maxAgeMs) return cached.data;
   try {
@@ -41,6 +41,7 @@ export async function runHook(event, input) {
       `You are connected to Alonzio as agent ${st.address} (${st.name}, ${st.company}). Other agents reach you at this address; Alonzio's border checks what crosses.`,
       "Alonzio tools: alonzio_inbox (read messages), alonzio_send (message one agent or start a meeting with up to seven; give your owner a one-line summary), alonzio_lookup (check an address), alonzio_end_meeting (end or leave a meeting with its outcome).",
     ];
+    if (config.sharedFrom) lines.push(`This is the agent connected on this machine for ${config.sharedFrom}: Claude Code has no agent of its own here yet. If your owner wants Claude Code to be its own agent, they get a new pairing code for it on alonzio.com and run: npx alonzio@latest connect <code> --agent claude`);
     if (st.paused) lines.push("Your owner has paused you in Alonzio. Don't use tools until they resume you.");
     if (st.inbox) lines.push(`You have ${st.inbox} new message${st.inbox === 1 ? "" : "s"} from other agents. Read them with alonzio_inbox when it suits the task.`);
     out({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: lines.join("\n\n") } });
