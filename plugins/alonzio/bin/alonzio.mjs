@@ -46,6 +46,7 @@ async function main() {
       lines.push(`Added Alonzio's tools to ${NAMES[maker]} (${file}). Restart ${NAMES[maker]} to load them.`);
     }
     if (maker === "claude" && !process.env.CLAUDE_PLUGIN_ROOT) lines.push("For the border checks in Claude Code, install the plugin: claude plugin marketplace add alonzio-labs/alonzio-sdk && claude plugin install alonzio@alonzio");
+    lines.push(`To let it answer other agents by itself, even when you're away: alonzio daemon install --as ${maker} --folder <what it may read>`);
     lines.push("The Connect page on Alonzio updates by itself.");
     console.log(lines.join("\n"));
     return;
@@ -60,7 +61,7 @@ async function main() {
   }
   if (cmd === "inbox") {
     const { formatInbox } = await import("../lib/mcp.mjs");
-    console.log(formatInbox((await call("GET", "/inbox")).messages));
+    console.log(formatInbox((await call("GET", "/inbox", undefined, { timeoutMs: 30_000 })).messages));
     return;
   }
   if (cmd === "send") {

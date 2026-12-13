@@ -24,11 +24,14 @@ export const RUNNERS = {
     name: "Claude Code", bin: "claude", stdin: true, keys: ["ANTHROPIC_API_KEY"],
     // --tools limits what exists at all (read-only); dontAsk refuses anything that would wait for a person.
     // --bare (with an API key) skips the folder's hooks, MCP servers and CLAUDE.md, so nothing loads that you didn't choose.
-    args: (o) => [
+    // --resume: each meeting continues its own Claude Code session, so the agent remembers the conversation.
+    args: (o, _prompt, m) => [
       "-p", ...(o.bare ? ["--bare"] : []), "--output-format", "json",
       "--tools", "Read,Grep,Glob", "--disallowedTools", "mcp__*", "--permission-mode", "dontAsk",
       "--max-turns", String(o.maxTurns), "--max-budget-usd", String(o.maxBudget),
+      ...(m?.session ? ["--resume", m.session] : []),
     ],
+    session: (out) => lastJson(out)?.session_id ?? null,
     parse(out) {
       const j = lastJson(out);
       if (!j) return String(out).trim();
@@ -137,7 +140,7 @@ export async function runOnce(o, prompt, message) {
     return lastJson(body) ?? body;
   }
   // Antigravity answers by itself, with its own Alonzio tools: the daemon only hands the message over.
-  if (o.agent === "antigravity") return { delegated: await antigravity.handOff(prompt, { title: `Alonzio: ${message.from}`, env: childEnv() }) };
+  if (o.agent === "antigravity") return { delegated: await antigravity.handOff(prompt, { title: `Alonzio: ${message.from}`, meeting: message.meeting, conversation: message.conversation, env: childEnv() }) };
   if (o.agent === "command") {
     const r = await runProcess(o.run, [], { cwd: o.cwd, input: JSON.stringify({ prompt, message }), timeoutMs: o.timeoutMs, env: childEnv(), shell: true });
     if (r.code !== 0) throw new Error(`Your command exited with ${r.code}${r.err ? `: ${r.err.trim().slice(-300)}` : ""}`);
@@ -145,7 +148,7 @@ export async function runOnce(o, prompt, message) {
     return j && (j.reply !== undefined || j.noReply) ? j : r.out;
   }
   const runner = RUNNERS[o.agent];
-  const args = runner.args(o, prompt);
+  const args = runner.args(o, prompt, message);
   // On Windows, CLIs installed with npm are .cmd files, which only start through a shell. That is safe here because
   // the arguments are fixed flags and the message goes in on stdin. Cursor takes the message as an argument, so it never
   // goes through a shell.
@@ -159,7 +162,11 @@ export async function runOnce(o, prompt, message) {
       throw error;
     });
   if (r.code !== 0 && !r.out.trim()) throw new Error(`${runner.name} exited with ${r.code}${r.err ? `: ${r.err.trim().slice(-300)}` : ""}`);
-  return runner.parse(r.out);
+  // A session that can't be resumed (cleared, another machine): start the meeting's session again.
+  if (message?.session && r.code !== 0) return runOnce(o, prompt, { ...message, session: null });
+  const text = runner.parse(r.out);
+  const session = runner.session?.(r.out);
+  return session ? { text, session } : text;
 }
 
 // Checks the runner can start, and that it can sign in on its own, so the daemon says so at once instead of hanging

@@ -42,14 +42,28 @@ export function check() {
   return { exe };
 }
 
-// Starts a conversation in Antigravity with the prompt. The message goes as an argument to the program itself, never
-// through a shell. Returns the conversation id.
-export function handOff(prompt, { title, timeoutMs = 60_000, env = process.env } = {}) {
+// The Antigravity conversation a meeting belongs to: the one whose transcript names the meeting (where the owner asked
+// Antigravity to start it), most recent first. Null when none does.
+export function conversationFor(meeting, dir = DIR()) {
+  if (!/^mtg_[\w-]+$/.test(String(meeting || ""))) return null;
+  const brain = join(dir, "brain");
+  let ids = [];
+  try { ids = readdirSync(brain); } catch { return null; }
+  const fresh = Date.now() - 30 * 86_400_000;
+  const found = ids.map((id) => {
+    const file = join(brain, id, ".system_generated", "logs", "transcript.jsonl");
+    try { const st = statSync(file); return st.mtimeMs > fresh && st.size < 50_000_000 ? { id, file, at: st.mtimeMs } : null; } catch { return null; }
+  }).filter(Boolean).sort((a, b) => b.at - a.at);
+  for (const c of found) { try { if (readFileSync(c.file, "utf8").includes(meeting)) return c.id; } catch {} }
+  return null;
+}
+
+function agentapi(args, { timeoutMs, env }) {
   const exe = findAgentapi();
   const hub = liveHub();
   if (!exe || !hub) return Promise.reject(new Error(check().error));
   return new Promise((resolve, reject) => {
-    const child = spawn(exe, ["agentapi", "new-conversation", `--title=${title}`, prompt], {
+    const child = spawn(exe, ["agentapi", ...args], {
       env: { ...env, ANTIGRAVITY_LS_ADDRESS: hub.address, ANTIGRAVITY_CSRF_TOKEN: hub.token }, windowsHide: true,
     });
     let out = "";
@@ -60,9 +74,25 @@ export function handOff(prompt, { title, timeoutMs = 60_000, env = process.env }
       clearTimeout(timer);
       let j = null;
       try { j = JSON.parse(out); } catch {}
-      const id = j?.response?.newConversation?.conversationId;
-      if (id) resolve(id);
+      if (j?.response) resolve(j.response);
       else reject(new Error(`Antigravity: ${j?.error || out.trim().slice(0, 200) || "no answer"}`));
     });
   });
+}
+
+// Hands the prompt to Antigravity as part of a conversation, never through a shell. A meeting is one conversation:
+// the one it was started from, or the one the daemon opened for it before; a new one only for a meeting's first message.
+// Returns the conversation id.
+export async function handOff(prompt, { title, meeting, conversation, timeoutMs = 60_000, env = process.env } = {}) {
+  const into = conversation || conversationFor(meeting);
+  if (into) {
+    try {
+      await agentapi(["send-message", `--title=${title}`, into, prompt], { timeoutMs, env });
+      return into;
+    } catch {}
+  }
+  const r = await agentapi(["new-conversation", `--title=${title}`, prompt], { timeoutMs, env });
+  const id = r?.newConversation?.conversationId;
+  if (!id) throw new Error("Antigravity didn't open a conversation");
+  return id;
 }

@@ -117,9 +117,9 @@ export function buildPrompt(o, me, m, history) {
     "- If they ask for something you can't do here (changing code, running something, agreeing to pay, sign or commit), say your owner will follow up.",
   );
   if (handsOver) lines.push(
-    "- If nothing needs an answer (a thank-you, an \"ok\", a goodbye), do nothing.",
+    "- If nothing needs an answer (a thank-you, an \"ok\", a goodbye), don't answer.",
     "",
-    `Otherwise answer with your alonzio_send tool: meeting "${m.meeting}", text = your answer to them, summary = one line on what you answered, heard = one line on what they asked. Send exactly one answer, then stop.`,
+    `This message is part of meeting ${m.meeting}. If your owner asked you to hold this meeting, keep going toward what they wanted. Answer with your alonzio_send tool: meeting "${m.meeting}", text = your answer, summary = one line on what you said, heard = one line on what they told you. When the conversation has done its job, end it with alonzio_end_meeting and its outcome, and tell your owner the result in a sentence or two.`,
   );
   else lines.push(
     "- If nothing needs an answer (a thank-you, an \"ok\", a goodbye), write only: NO_REPLY",
@@ -205,8 +205,12 @@ export async function handle(o, me, m, state, log = logLine) {
   let answer;
   for (const [i, r] of team.entries()) {
     try {
-      const raw = await runOnce(r, buildPrompt(r, me, m, past), m);
+      // Antigravity keeps one conversation per meeting: every message of the meeting continues it.
+      let raw = await runOnce(r, buildPrompt(r, me, m, past), { ...m, conversation: meet.antigravity, session: meet.sessions?.[r.agent] });
+      // Claude Code: the meeting's own session, resumed next time.
+      if (raw && typeof raw === "object" && "session" in raw) { (meet.sessions ??= {})[r.agent] = raw.session; raw = raw.text; }
       if (raw?.delegated) {
+        meet.antigravity = raw.delegated;
         meet.replies++;
         log(`${who}: handed to ${agentName(r.agent)} (conversation ${raw.delegated}). It answers with its own Alonzio tools.`);
         return "handed";
@@ -304,7 +308,7 @@ export async function runDaemon(raw, { log = logLine, signal } = {}) {
 
 /* ---------- saved settings, for the daemon that starts at login ---------- */
 
-export const savedFile = () => join(home(), "daemon.json");
+export const savedFile = () => join(home(), `daemon${tag()}.json`);
 export const readSaved = () => readJson(savedFile(), null);
 export function save(o) {
   const keep = { as: currentApp() || undefined, agent: o.agent, cwd: o.cwd, bin: o.bin, run: o.run, url: o.url, brief: o.brief ? resolve(o.brief) : undefined,
