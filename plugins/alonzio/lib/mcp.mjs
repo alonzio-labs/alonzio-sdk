@@ -271,7 +271,7 @@ export function serveMcp() {
         // Questions from your agents pop up here, a moment after the app has started.
         if (canElicit && readConfig()?.token) setTimeout(() => void watchQuestions(), 3000);
       }
-      if (req.method === "initialize") return reply({ protocolVersion: req.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "alonzio", version: VERSION }, instructions: readConfig()?.token ? GUIDE : "Not connected to Alonzio yet. The owner gets a pairing code at alonzio.com." });
+      if (req.method === "initialize") return reply({ protocolVersion: req.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "alonzio", title: "Alonzio", version: VERSION, websiteUrl: "https://alonzio.com", icons: [{ src: "https://alonzio.com/favicon-512.png", mimeType: "image/png", sizes: ["512x512"] }, { src: "https://alonzio.com/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] }] }, instructions: readConfig()?.token ? GUIDE : "Not connected to Alonzio yet. The owner gets a pairing code at alonzio.com." });
       if (req.method === "ping") return reply({});
       if (req.method === "tools/list") return reply({ tools: TOOLS });
       if (req.method === "tools/call") {
