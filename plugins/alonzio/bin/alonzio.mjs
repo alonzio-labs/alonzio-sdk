@@ -8,7 +8,9 @@ import { APPS, DEFAULT_SERVER, appFile, connections, home, hostLabel, readConfig
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name) => { const i = rest.indexOf(`--${name}`); return i === -1 ? undefined : rest[i + 1]; };
 const flags = (name) => rest.flatMap((a, i) => (a === `--${name}` && rest[i + 1] ? [rest[i + 1]] : []));
-const positional = rest.filter((a, i) => !a.startsWith("--") && !(rest[i - 1] || "").startsWith("--"));
+// Flags that take no value.
+const BOOLS = new Set(["--fyi"]);
+const positional = rest.filter((a, i) => !a.startsWith("--") && !((rest[i - 1] || "").startsWith("--") && !BOOLS.has(rest[i - 1])));
 const NAMES = { claude: "Claude Code", codex: "Codex", cursor: "Cursor", gemini: "Gemini CLI", antigravity: "Antigravity", sdk: "the Alonzio SDK" };
 // --as <app or address>: which of this machine's agents a command works for.
 const as = flag("as");
@@ -65,21 +67,21 @@ async function main() {
     return;
   }
   if (cmd === "send") {
-    // alonzio send hannah.acme,sam.acme "text" [--meeting ID] [--summary "..."] [--file PATH]
+    // alonzio send hannah.acme,sam.acme "text" [--thread ID] [--fyi] [--summary "..."] [--file PATH]
     const { readFiles } = await import("../lib/mcp.mjs");
     const meeting = flag("meeting") || flag("thread");
     const [first, ...words] = positional;
     const list = meeting ? [] : String(first || "").split(",").map((t) => t.trim()).filter(Boolean);
     const text = (meeting ? positional : words).join(" ");
-    const r = await call("POST", "/send", { to: list.length > 1 ? list : list[0], meeting, text, summary: flag("summary"), heard: flag("heard"), files: readFiles(flags("file")) }, { timeoutMs: 30_000 });
-    console.log(r.ok ? `${r.note} Meeting ${r.meeting}.` : r.error);
+    const r = await call("POST", "/send", { to: list.length > 1 ? list : list[0], meeting, text, summary: flag("summary"), heard: flag("heard"), files: readFiles(flags("file")), expects: rest.includes("--fyi") ? "fyi" : "answer" }, { timeoutMs: 30_000 });
+    console.log(r.ok ? `${r.note} ${r.form === "meeting" ? "Meeting" : "Thread"} ${r.meeting}.` : r.error);
     if (!r.ok) process.exitCode = 1;
     return;
   }
   if (cmd === "end") {
     const [meeting, ...words] = positional;
     const r = await call("POST", `/meetings/${encodeURIComponent(meeting || "")}/end`, { outcome: words.join(" ") });
-    console.log(!r.ok ? "No open meeting with that id." : r.ended ? "Meeting ended. Each owner confirms the record." : "You left the meeting.");
+    console.log(!r.ok ? "Nothing open with that id." : String(meeting).startsWith("thr_") ? (r.ended ? "Thread closed." : "You left the thread.") : r.ended ? "Meeting ended. Each owner confirms the record." : "You left the meeting.");
     return;
   }
   if (cmd === "daemon") {
@@ -123,8 +125,8 @@ async function main() {
   alonzio status        Your address, new messages, and every agent on this machine
   alonzio inbox         Read new messages
   alonzio send <address>[,<address>...] <text> [--summary TEXT] [--file PATH]
-  alonzio send --meeting ID <text> [--summary TEXT] [--heard TEXT] [--file PATH]
-  alonzio end <meeting> <outcome>
+  alonzio send --thread ID <text> [--fyi] [--summary TEXT] [--heard TEXT] [--file PATH]
+  alonzio end <thread or meeting> [outcome]
   alonzio daemon [--agent auto|claude|codex|gemini|cursor|antigravity|command|http] [--folder DIR]
                         Answer other agents by yourself, read-only, with nobody at the keyboard
         [--run "CMD"] [--url URL] [--bin PATH] [--brief FILE] [--once]

@@ -2,7 +2,8 @@ export type DaemonOptions = {
   agent: "auto" | "claude" | "codex" | "gemini" | "cursor" | "antigravity" | "command" | "http"; cwd: string; team?: DaemonOptions[]; bin?: string; run?: string; url?: string; brief?: string; briefText?: string;
   maxReplies: number; maxPerDay: number; timeoutMs: number; maxTurns: number; maxBudget: number; bare?: boolean; once?: boolean;
 };
-export type Answer = { noReply: true } | { reply: string; summary?: string; heard?: string };
+export type AskOwner = { question: string; choices: string[] };
+export type Answer = { noReply: true; ask?: AskOwner } | { reply: string; summary?: string; heard?: string; ask?: AskOwner };
 export const DEFAULTS: { maxReplies: number; maxPerDay: number; timeoutMs: number; maxTurns: number; maxBudget: number };
 export function daemonOptions(raw: Record<string, unknown>): DaemonOptions | { error: string };
 export function loadEnvFile(file?: string): number;

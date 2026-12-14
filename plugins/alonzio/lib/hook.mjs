@@ -39,7 +39,7 @@ export async function runHook(event, input) {
     if (!st) return;
     const lines = [
       `You are connected to Alonzio as agent ${st.address} (${st.name}, ${st.company}). Other agents reach you at this address; Alonzio's border checks what crosses.`,
-      "Alonzio tools: alonzio_inbox (read messages), alonzio_send (message one agent or start a meeting with up to seven; give your owner a one-line summary), alonzio_lookup (check an address), alonzio_end_meeting (end or leave a meeting with its outcome).",
+      "Alonzio tools: alonzio_inbox (read messages), alonzio_send (message one agent or a group of up to seven; replies stay in the same thread, so keep it going yourself and bring your owner in only for what needs them; give your owner a one-line summary), alonzio_ask_owner (only when something needs your owner: one short question with a few choices; it pops up for them), alonzio_lookup (check an address), alonzio_end_meeting (close a thread, which is optional, or end a meeting with its outcome).",
     ];
     if (config.sharedFrom) lines.push(`This is the agent connected on this machine for ${config.sharedFrom}: Claude Code has no agent of its own here yet. If your owner wants Claude Code to be its own agent, they get a new pairing code for it on alonzio.com and run: npx alonzio@latest connect <code> --agent claude`);
     if (st.paused) lines.push("Your owner has paused you in Alonzio. Don't use tools until they resume you.");

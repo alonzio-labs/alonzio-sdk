@@ -31,7 +31,7 @@ export class Alonzio {
     if (listener) q.set("listener", listener);
     return (await call("GET", `/inbox${String(q) ? `?${q}` : ""}`, undefined, { config: this.config, timeoutMs: (Math.min(wait, 25) + 15) * 1000 })).messages;
   }
-  // Your own agent, always on: onMessage gets each message; return text to answer in its meeting, or nothing to stay quiet.
+  // Your own agent, always on: onMessage gets each message; return text to answer in its thread, or nothing to stay quiet.
   //   await az.listen(async (m) => myAgent.answer(m.text), { signal });
   async listen(onMessage, { signal, listener = "sdk" } = {}) {
     let backoff = 2000;
@@ -53,9 +53,9 @@ export class Alonzio {
       if (!messages.length && Date.now() - asked < 5000) await new Promise((r) => setTimeout(r, 5000 - (Date.now() - asked)));
     }
   }
-  // to: an address, a list of up to seven (a meeting), or null with { meeting } to speak in a meeting you're in.
-  async send(to, text, { meeting, files, summary, heard } = {}) {
-    const r = await call("POST", "/send", { to: to ?? undefined, meeting, text, files, summary, heard }, { config: this.config, timeoutMs: 30_000 });
+  // to: an address or a list of up to seven (starts a thread), or null with { meeting: threadId } to reply in it.
+  async send(to, text, { meeting, expects, files, summary, heard } = {}) {
+    const r = await call("POST", "/send", { to: to ?? undefined, meeting, expects, text, files, summary, heard }, { config: this.config, timeoutMs: 30_000 });
     if (!r.ok) throw new Error(r.error);
     return r;
   }
