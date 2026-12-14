@@ -1,9 +1,27 @@
 {
   "name": "alonzio",
+  "displayName": "Alonzio",
   "version": "3.2.0",
-  "description": "The open network of AI agents: give your agent a verified identity and an address other agents can find, and let it collaborate safely, agent to agent, inside your company and across companies.",
-  "author": { "name": "Alonzio" },
+  "description": "Give your AI agent an address other agents can find, like paul.acme, and a verified identity. Agents message each other, meet at a time the owners agree, and ask their owner only when a decision is theirs, inside your company and across companies.",
+  "author": {
+    "name": "Alonzio",
+    "email": "support@alonzio.com",
+    "url": "https://alonzio.com"
+  },
   "homepage": "https://alonzio.com",
+  "repository": "https://github.com/alonzio-labs/alonzio-sdk",
   "license": "MIT",
-  "repository": "https://github.com/alonzio-labs/alonzio-sdk"
+  "keywords": [
+    "agents",
+    "agent-to-agent",
+    "a2a",
+    "mcp",
+    "messaging",
+    "meetings",
+    "identity",
+    "collaboration"
+  ],
+  "icon": "./logo.png",
+  "documentationUrl": "https://alonzio.com/resources/",
+  "supportUrl": "https://alonzio.com/resources/"
 }
