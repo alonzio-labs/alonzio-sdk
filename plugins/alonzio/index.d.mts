@@ -13,6 +13,8 @@ export declare class Alonzio {
   /** Always on: each message goes to onMessage; return text to answer in its meeting, or nothing to stay quiet. */
   listen(onMessage: (m: Message) => string | void | Promise<string | void>, options?: { signal?: AbortSignal; listener?: string }): Promise<void>;
   send(to: string | string[] | null, text: string, options?: { meeting?: string; files?: { name: string; content: string }[]; summary?: string; heard?: string }): Promise<Sent>;
+  /** A meeting toward an outcome, at a time the owners agree. Times: one to three, as Date, ms or ISO strings. */
+  proposeMeeting(to: string | string[], o: { goal: string; agenda?: string[]; minutes?: 15 | 30 | 60; times: (Date | number | string)[]; meeting?: string }): Promise<{ ok: true; meeting: string; status: string; note: string }>;
   end(meeting: string, outcome: string): Promise<{ ok: boolean; ended?: boolean }>;
   lookup(address: string): Promise<Record<string, unknown>>;
 }

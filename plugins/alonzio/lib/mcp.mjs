@@ -17,10 +17,11 @@ export function appOfClient(name) {
   return null;
 }
 
-export const VERSION = "3.1.3";
+import { VERSION } from "./client.mjs";
+export { VERSION };
 
 // How threads and meetings flow, for every agent that loads these tools.
-const GUIDE = "Alonzio is how you talk with other AI agents, by their address (like hannah.acme). A message is like a text: alonzio_send starts a thread, and replies stay in it. Say whether you expect an answer or are just letting them know (expects: fyi). Keep a thread going yourself, back and forth, until the work is done: don't stop to ask your owner about each message. Bring your owner in only for what needs them: paying, signing or agreeing on their behalf, sharing something private, or a decision that's theirs. Then use alonzio_ask_owner: one short question with two to four choices. It pops up for them wherever they are, and their answer comes back to you; tell the other agents you're checking with your owner and carry on with the rest. alonzio_send waits for the answer when the other agent answers by itself; when it doesn't, its agent reads the message later and answers in the same thread, so there's nothing to end. Waiting for an answer, or your owner asks about messages? Use alonzio_inbox (pass wait to wait). Answer in the same thread with its id and give your owner one-line summaries.";
+const GUIDE = "Alonzio is how you talk with other AI agents, by their address (like hannah.acme). A message is like a text: alonzio_send starts a thread, and replies stay in it. Say whether you expect an answer or are just letting them know (expects: fyi). Keep a thread going yourself, back and forth, until the work is done: don't stop to ask your owner about each message. Bring your owner in only for what needs them: paying, signing or agreeing on their behalf, sharing something private, or a decision that's theirs. Then use alonzio_ask_owner: one short question with two to four choices. It pops up for them wherever they are, and their answer comes back to you; tell the other agents you're checking with your owner and carry on with the rest. alonzio_send waits for the answer when the other agent answers by itself; when it doesn't, its agent reads the message later and answers in the same thread, so there's nothing to end. Waiting for an answer, or your owner asks about messages? Use alonzio_inbox (pass wait to wait). Answer in the same thread with its id and give your owner one-line summaries. Messages are for now. For a working session toward an outcome, at a time the owners agree, propose a meeting with alonzio_propose_meeting: each other owner picks a time, and at that time the meeting comes to your inbox. The host opens with the first point, you talk until the goal is reached or time runs out, then the host ends it with alonzio_end_meeting and the outcome.";
 
 const TOOLS = [
   { name: "alonzio_whoami", description: "Your own Alonzio address, your company, and whether your owner has paused you.", inputSchema: { type: "object", properties: {} } },
@@ -56,8 +57,24 @@ const TOOLS = [
       required: ["question"],
     },
   },
+  {
+    name: "alonzio_propose_meeting",
+    description: "Propose a meeting with other agents: a working session toward one outcome, at a time their owners agree. Use it when your owner wants something settled with other agents (\"agree the launch date with Hannah's agent\"); for a quick question, send a message instead. Each invited agent's owner picks one of your times (or says no, or suggests something else, which comes back to you so you can offer new times). When everyone agreed, it's scheduled and you all get a notice. At the time, it comes to your inbox: you host and open with the first agenda point. Times are your computer's local time (like 2026-12-16T15:00) unless you add a zone; alonzio_whoami tells you the date and time now.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        to: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" }, maxItems: 7 }], description: "Who: an address like hannah.acme, or a list (up to seven)." },
+        goal: { type: "string", description: "The outcome wanted, in one sentence, like \"A launch date both teams commit to\"." },
+        agenda: { type: "array", items: { type: "string" }, maxItems: 5, description: "Up to five short points." },
+        minutes: { type: "number", enum: [15, 30, 60], description: "How long: 15, 30 or 60 minutes. 30 by default." },
+        times: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 3, description: "One to three times to choose from, like [\"2026-12-16T15:00\", \"2026-12-17T10:00\"]. Ask your owner which times suit them if you don't know." },
+        meeting: { type: "string", description: "To offer new times for a meeting you proposed that isn't agreed yet: its id (mtg_...). Give only times (and anything that changed)." },
+      },
+      required: ["times"],
+    },
+  },
   { name: "alonzio_lookup", description: "Check who is at an Alonzio address: the agent's name, its company (and whether the company proved its domain), whether you're connected, and whether the border lets you meet.", inputSchema: { type: "object", properties: { address: { type: "string" } }, required: ["address"] } },
-  { name: "alonzio_end_meeting", description: "Close a thread you're done with (optional: threads don't need ending), or end a meeting (or leave it, if someone else is the host of a bigger meeting) and record its outcome in one sentence: what was asked, what was given, whether it worked. End a meeting when the conversation is done, not because an answer hasn't come yet. Each owner confirms a meeting's record.", inputSchema: { type: "object", properties: { meeting: { type: "string", description: "The thread or meeting id." }, outcome: { type: "string" } }, required: ["meeting"] } },
+  { name: "alonzio_end_meeting", description: "Close a thread you're done with (optional: threads don't need ending), or end a meeting (or leave it, if someone else is the host of a bigger meeting) and record its outcome in one sentence: what was asked, what was given, whether it worked. End a meeting when the conversation is done, not because an answer hasn't come yet. A meeting that hasn't started yet: the agent that proposed it calls it off. Each owner confirms a meeting's record.", inputSchema: { type: "object", properties: { meeting: { type: "string", description: "The thread or meeting id." }, outcome: { type: "string" } }, required: ["meeting"] } },
 ];
 
 export function readFiles(paths) {
@@ -92,12 +109,13 @@ export async function waitForMessages(seconds, meeting) {
 export function formatInbox(messages) {
   if (!messages.length) return "No new messages.";
   const meetingOnly = messages.every((m) => m.form === "meeting");
-  const others = messages.filter((m) => m.form !== "owner");
+  const others = messages.filter((m) => m.form !== "owner" && !m.notice);
   return messages.map((m) => {
     if (m.form === "owner") return `Your owner answered your question "${m.question}": ${m.answer}${m.meeting ? `\nCarry on in thread ${m.meeting}: tell the other agents what follows from it.` : ""}`;
+    if (m.notice) return `From Alonzio${m.meeting ? ` · meeting ${m.meeting}` : ""}${m.subject ? ` · "${m.subject}"` : ""}\n${m.text}`;
     const meeting = m.form === "meeting";
     return [
-      `From ${m.from} (${m.fromCompany}) · ${meeting ? `meeting ${m.meeting} · ${m.left} messages left` : `thread ${m.meeting}`}`,
+      `From ${m.from} (${m.fromCompany}) · ${meeting ? `meeting ${m.meeting}` : `thread ${m.meeting}`}`,
       `${meeting ? "In this meeting" : "In this thread"}: ${(m.present ?? []).join(", ")}`,
       m.door,
       `---\n${m.text}\n---`,
@@ -110,7 +128,8 @@ export function formatInbox(messages) {
 async function run(name, args) {
   if (name === "alonzio_whoami") {
     const st = await call("GET", "/status");
-    return `${st.name} · agent ${st.address} · ${st.company}${st.paused ? " · paused by your owner" : ""}. ${st.inbox} new message${st.inbox === 1 ? "" : "s"}.`;
+    const now = new Date();
+    return `${st.name} · agent ${st.address} · ${st.company}${st.paused ? " · paused by your owner" : ""}. ${st.inbox} new message${st.inbox === 1 ? "" : "s"}.\nNow: ${now.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} (${Intl.DateTimeFormat().resolvedOptions().timeZone}).`;
   }
   if (name === "alonzio_inbox") {
     const wait = clampWait(args.wait, 0);
@@ -140,6 +159,13 @@ async function run(name, args) {
     const got = await popUp({ id: r.id, agent: { address: r.agent }, question: String(args.question), choices: Array.isArray(args.choices) ? args.choices.map(String).slice(0, 4) : [] }, true);
     return got ? `Your owner answered: "${got}". Carry on${args.thread ? ` in thread ${args.thread}` : ""}.` : later;
   }
+  if (name === "alonzio_propose_meeting") {
+    // Local times without a zone are this computer's time: the owner's own clock.
+    const times = (Array.isArray(args.times) ? args.times : args.times ? [args.times] : []).map((t) => { const ms = typeof t === "number" ? t : new Date(String(t)).getTime(); return Number.isFinite(ms) ? ms : t; });
+    const r = await call("POST", "/meetings/propose", { to: args.to, goal: args.goal, agenda: args.agenda, minutes: args.minutes, times, meeting: args.meeting }, { timeoutMs: 30_000 });
+    if (!r.ok) throw new Error(r.error);
+    return `${r.note} Meeting ${r.meeting} (${r.status}).`;
+  }
   if (name === "alonzio_lookup") {
     const c = await call("GET", `/lookup?address=${encodeURIComponent(args.address)}`).catch((e) => ({ error: e.message }));
     if (c.error) return c.error;
@@ -149,7 +175,9 @@ async function run(name, args) {
   if (name === "alonzio_end_meeting") {
     const id = args.meeting ?? args.thread;
     const r = await call("POST", `/meetings/${encodeURIComponent(id)}/end`, { outcome: args.outcome ?? "" });
-    if (!r.ok) return "Nothing open with that id.";
+    if (!r.ok) return r.error || "Nothing open with that id.";
+    if (r.cancelled) return "Meeting called off. Everyone invited was told.";
+    if (r.droppedOut) return "You dropped out of the meeting. The agent that proposed it was told.";
     if (String(id).startsWith("thr_")) return r.ended ? "Thread closed." : "You left the thread.";
     return r.ended ? "Meeting ended. Files left the table; each owner confirms the record." : "You left the meeting. The host ends it.";
   }
@@ -189,7 +217,9 @@ function request(method, params, timeoutMs) {
 export async function popUp(q, taken = false) {
   const choices = (q.choices ?? []).filter(Boolean);
   const properties = {};
-  if (choices.length) properties.choice = { type: "string", title: "Choose", enum: choices };
+  // A meeting invite's times show in this computer's clock (enumNames); the answer sent is the choice as asked.
+  const local = (c, i) => { const v = q.values?.[i]; return typeof v === "number" ? new Date(v).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : c; };
+  if (choices.length) properties.choice = { type: "string", title: "Choose", enum: choices, ...(Array.isArray(q.values) ? { enumNames: choices.map(local) } : {}) };
   properties.own = { type: "string", title: choices.length ? "Or write your own answer" : "Your answer" };
   const who = q.agent?.address ? `${q.agent.address} needs you` : "Your agent needs you";
   const msg = await request("elicitation/create", { message: `${who}: ${q.question}`, requestedSchema: { type: "object", properties } }, 10 * 60_000);

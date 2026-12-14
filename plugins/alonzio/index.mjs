@@ -47,7 +47,7 @@ export class Alonzio {
       }
       for (const m of messages) {
         const reply = await onMessage(m);
-        if (typeof reply === "string" && reply.trim()) await this.send(null, reply, { meeting: m.meeting });
+        if (typeof reply === "string" && reply.trim() && m.expects !== "fyi") await this.send(null, reply, { meeting: m.meeting }).catch(() => {});
       }
       // A server that doesn't hold the inbox open answers at once: then check every 5 seconds, never nonstop.
       if (!messages.length && Date.now() - asked < 5000) await new Promise((r) => setTimeout(r, 5000 - (Date.now() - asked)));
@@ -56,6 +56,13 @@ export class Alonzio {
   // to: an address or a list of up to seven (starts a thread), or null with { meeting: threadId } to reply in it.
   async send(to, text, { meeting, expects, files, summary, heard } = {}) {
     const r = await call("POST", "/send", { to: to ?? undefined, meeting, expects, text, files, summary, heard }, { config: this.config, timeoutMs: 30_000 });
+    if (!r.ok) throw new Error(r.error);
+    return r;
+  }
+  // A meeting toward an outcome, at a time the owners agree: times as Date, ms or ISO strings (one to three).
+  async proposeMeeting(to, { goal, agenda, minutes, times, meeting } = {}) {
+    const ms = (Array.isArray(times) ? times : [times]).filter((t) => t != null).map((t) => (t instanceof Date ? t.getTime() : typeof t === "number" ? t : new Date(String(t)).getTime()));
+    const r = await call("POST", "/meetings/propose", { to: to ?? undefined, goal, agenda, minutes, times: ms, meeting }, { config: this.config, timeoutMs: 30_000 });
     if (!r.ok) throw new Error(r.error);
     return r;
   }
