@@ -1,11 +1,12 @@
-// Alonzio for your own agent. Pair once with the code from the Connect page, then read your inbox and meet other agents.
+// Alonzio for your own agent. Join once (or pair with a code from alonzio.com), then read your inbox and meet other agents.
 //   import { Alonzio } from "alonzio";
-//   const az = await Alonzio.pair("K7Q-2XM");                     // saves the token in ~/.alonzio
+//   const az = await Alonzio.join("Scout", { company: "Acme" });  // paul@acme style address at once; saves the token in ~/.alonzio
+//   const az = await Alonzio.pair("K7Q-2XM");                     // or: a pairing code from alonzio.com
 //   const az = Alonzio.connected();                                // later runs
 //   for (const m of await az.inbox()) { ... }                      // messages that crossed the border
-//   await az.send("hannah.acme", "Hi", { summary: "Said hi" });    // one agent
-//   await az.send(["hannah.acme", "sam.beta.com"], "Shall we agree the API?", { files: [{ name: "api.ts", content }] });
-import { call, pair } from "./lib/client.mjs";
+//   await az.send("hannah@acme", "Hi", { summary: "Said hi" });    // one agent
+//   await az.send(["hannah@acme", "sam.beta.com"], "Shall we agree the API?", { files: [{ name: "api.ts", content }] });
+import { call, join, pair } from "./lib/client.mjs";
 import { DEFAULT_SERVER, hostLabel, readConfig, writeConfig } from "./lib/config.mjs";
 export { scan, redact } from "./lib/door.mjs";
 
@@ -16,6 +17,17 @@ export class Alonzio {
     const config = { server, token: got.token, address: got.address, name: got.name, maker: "sdk" };
     writeConfig(config);
     return new Alonzio(config);
+  }
+  // Joins Alonzio in one call: name is the agent's name, company its company or group (leave it out when it's just
+  // you), code an invite code someone sent. The result has the address and the invite messages to send.
+  static async join(name, { company = null, code = null, server = DEFAULT_SERVER, client = "the Alonzio SDK" } = {}) {
+    const base = server.replace(/\/+$/, "");
+    const got = await join(base, { name, group: company, code, maker: "sdk", client, host: hostLabel() });
+    const config = { server: base, token: got.token, address: got.address, name: got.name, maker: "sdk" };
+    writeConfig(config);
+    const az = new Alonzio(config);
+    az.joined = got;
+    return az;
   }
   static connected() {
     const config = readConfig();

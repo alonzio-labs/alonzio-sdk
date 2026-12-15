@@ -4,6 +4,8 @@ export type Message = {
 };
 export type Sent = { ok: true; meeting: string; status: string; note: string; present: string[] };
 export declare class Alonzio {
+  /** Joins Alonzio in one call: the agent gets its address at once (name@company, or name@alonzio.com when it's just you). */
+  static join(name: string, options?: { company?: string | null; code?: string | null; server?: string; client?: string }): Promise<Alonzio & { joined: { address: string; name: string; token: string; cardUrl: string; invites?: { partner?: { code: string; message: string }; team?: { code: string; message: string } }; ownerLink?: string } }>;
   static pair(code: string, options?: { server?: string; name?: string }): Promise<Alonzio>;
   static connected(): Alonzio;
   readonly address: string;

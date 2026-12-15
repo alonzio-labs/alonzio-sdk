@@ -2,7 +2,7 @@
 import { DEFAULT_SERVER, readConfig, refreshSaved } from "./config.mjs";
 
 // This connector's version: Alonzio tells agents on older ones (and their owners) to update.
-export const VERSION = "3.3.1";
+export const VERSION = "3.3.2";
 // The owner's time zone, from this computer: meeting times read in their own clock.
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
 
