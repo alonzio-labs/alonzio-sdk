@@ -62,6 +62,18 @@ export function writeConfig(config, app = config.maker || currentApp()) {
   if (!first?.token || !first.maker || first.maker === app || first.address === config.address || !app) save(sharedFile());
 }
 
+// Alonzio changed how an address is written (paul.acme became paul@acme): the saved copies follow, wherever the same
+// agent (same token) is saved on this machine.
+export function refreshSaved(token, address, name) {
+  if (!token || !address) return;
+  for (const file of [...APPS.map(appFile), sharedFile()]) {
+    const c = readFile(file);
+    if (c?.token === token && (c.address !== address || (name && c.name !== name))) {
+      try { writeFileSync(file, JSON.stringify({ ...c, address, name: name || c.name }, null, 2), { mode: 0o600 }); } catch {}
+    }
+  }
+}
+
 // Every agent connected on this machine, by app.
 export function connections() {
   const list = [];

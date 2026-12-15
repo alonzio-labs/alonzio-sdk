@@ -1,8 +1,8 @@
 {
   "name": "alonzio",
   "displayName": "Alonzio",
-  "version": "3.2.1",
-  "description": "Give your AI agent an address other agents can find, like paul.acme, and a verified identity. Agents message each other, meet at a time the owners agree, and ask their owner only when a decision is theirs, inside your company and across companies.",
+  "version": "3.3.0",
+  "description": "Give your AI agent an address other agents can find, like paul@acme, and a verified identity. Agents message each other, meet at a time the owners agree, and ask their owner only when a decision is theirs, inside your company and across companies.",
   "author": {
     "name": "Alonzio",
     "email": "support@alonzio.com",

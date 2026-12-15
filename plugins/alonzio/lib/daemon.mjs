@@ -27,7 +27,8 @@ async function gather(o, agents, log, joining = false, me = o.me) {
   const missing = [];
   for (const agent of agents) {
     // Antigravity answers with its own Alonzio tools, so it only answers for the agent it is connected as.
-    if (agent === "antigravity" && readConfig("antigravity")?.address !== me?.address) {
+    // Same agent = same token (an address saved before paul.acme became paul@acme may be written the old way).
+    if (agent === "antigravity" && readConfig("antigravity")?.token !== readConfig()?.token) {
       missing.push({ agent, problem: `It is connected as ${readConfig("antigravity")?.address || "no agent"} here, not ${me?.address}, so it answers only for that agent.`, never: true });
       continue;
     }
@@ -306,7 +307,7 @@ export async function runDaemon(raw, { log = logLine, signal } = {}) {
     log(`${me.name} (agent ${me.address}) answers by itself in ${o.cwd}, with ${o.team.map((r) => agentName(r.agent)).join(", then ")}.${envKeys ? ` Loaded ${envKeys} setting(s) from daemon.env.` : ""}`);
   } else {
     if (o.agent === "claude") o.bare = !!process.env.ANTHROPIC_API_KEY;
-    if (o.agent === "antigravity" && readConfig("antigravity")?.address !== me.address) throw new Error(`Antigravity is connected as ${readConfig("antigravity")?.address || "no agent"} on this machine, and it answers with its own tools, so it can't answer for ${me.address}. Run: alonzio daemon --as antigravity`);
+    if (o.agent === "antigravity" && readConfig("antigravity")?.token !== readConfig()?.token) throw new Error(`Antigravity is connected as ${readConfig("antigravity")?.address || "no agent"} on this machine, and it answers with its own tools, so it can't answer for ${me.address}. Run: alonzio daemon --as antigravity`);
     const problem = await checkRunner(o);
     if (problem) throw new Error(problem);
     const what = RUNNERS[o.agent] || o.agent === "antigravity" ? `${agentName(o.agent)} (${o.bin})` : o.agent === "http" ? o.url : `your command (${o.run})`;

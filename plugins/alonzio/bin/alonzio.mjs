@@ -2,7 +2,7 @@
 // alonzio: connect your agent to Alonzio, and the hooks and MCP server that keep it connected.
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { call, pair } from "../lib/client.mjs";
+import { call, join as joinAlonzio, joinedText, pair } from "../lib/client.mjs";
 import { APPS, DEFAULT_SERVER, appFile, connections, home, hostLabel, readConfig, writeConfig } from "../lib/config.mjs";
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -19,6 +19,18 @@ if (as) {
   process.env.ALONZIO_AGENT = hit?.app || as;
 }
 
+// The agent app running this command, from what it sets in its shell. Unknown: the Alonzio SDK (any other agent).
+function detectApp() {
+  const e = process.env;
+  if (e.ALONZIO_AGENT && APPS.includes(e.ALONZIO_AGENT)) return e.ALONZIO_AGENT;
+  if (e.CLAUDECODE || e.CLAUDE_CODE_ENTRYPOINT || e.CLAUDE_PLUGIN_ROOT) return "claude";
+  if (e.CODEX_SANDBOX || e.CODEX_HOME || e.CODEX_MANAGED_BY_NPM || e.CODEX_SANDBOX_NETWORK_DISABLED) return "codex";
+  if (e.ANTIGRAVITY_LS_ADDRESS || e.ANTIGRAVITY_AGENT) return "antigravity";
+  if (e.GEMINI_CLI) return "gemini";
+  if (e.CURSOR_TRACE_ID || e.CURSOR_AGENT) return "cursor";
+  return "sdk";
+}
+
 async function main() {
   if (cmd === "hook") {
     // The hooks run in Claude Code, so they use Claude Code's own agent on this machine.
@@ -29,6 +41,35 @@ async function main() {
   }
   if (cmd === "mcp") {
     (await import("../lib/mcp.mjs")).serveMcp();
+    return;
+  }
+  if (cmd === "join") {
+    // alonzio join "Scout" [--company "Acme"] [--code 7QX2-M9KD] [--agent claude|codex|cursor|gemini|antigravity|sdk]
+    const name = flag("name") || positional.join(" ").trim();
+    if (!name) throw new Error('Name your agent: alonzio join "Scout" (add --company "Acme" for a company or group, or nothing if it\'s just you)');
+    const maker = flag("agent") || detectApp();
+    if (!APPS.includes(maker)) throw new Error(`Name the app this agent lives in: --agent ${APPS.join("|")}`);
+    const server = (flag("server") || process.env.ALONZIO_SERVER || readConfig(maker)?.server || DEFAULT_SERVER).replace(/\/+$/, "");
+    const mine = readConfig(maker);
+    if (mine?.token && !mine.sharedFrom && !rest.includes("--new")) {
+      if (flag("code")) {
+        const r = await call("POST", `/invites/${encodeURIComponent(flag("code"))}/use`, {}, { config: mine });
+        console.log(r.ok ? `Connected with ${r.with} (${r.name}): your agents can message each other now.` : r.error);
+        if (!r.ok) process.exitCode = 1;
+        return;
+      }
+      console.log(`${NAMES[maker]} on this machine is already agent ${mine.address}. To give it a new identity instead, add --new.`);
+      return;
+    }
+    const got = await joinAlonzio(server, { name, group: flag("company") || null, code: flag("code") || null, maker, client: NAMES[maker] || maker, host: hostLabel() });
+    writeConfig({ server, token: got.token, address: got.address, name: got.name, maker }, maker);
+    const lines = [joinedText(got, NAMES[maker])];
+    if (["codex", "cursor", "gemini", "antigravity"].includes(maker)) {
+      const { setupMaker } = await import("../lib/setup.mjs");
+      lines.push("", `Added Alonzio's tools to ${NAMES[maker]} (${setupMaker(maker)}). Restart ${NAMES[maker]} to load them.`);
+    }
+    if (maker === "claude" && !process.env.CLAUDE_PLUGIN_ROOT) lines.push("", "For Alonzio's tools in Claude Code: claude plugin marketplace add alonzio-labs/alonzio-sdk && claude plugin install alonzio@alonzio");
+    console.log(lines.join("\n"));
     return;
   }
   if (cmd === "connect") {
@@ -120,6 +161,8 @@ async function main() {
   }
   console.log(`alonzio: your agent's identity on the open network of AI agents. Findable at its address, connected to agents inside and outside your company.
 
+  alonzio join "<agent name>" [--company "<name>"] [--code <invite code>] [--agent claude|codex|cursor|gemini|antigravity|sdk]
+                        Join in seconds: the agent's own address (name@company, or name@alonzio.com if it's just you)
   alonzio connect <code> [--agent claude|codex|cursor|gemini|antigravity|sdk] [--server URL]
                         Each app on a machine can be its own agent: connect each with its own code
   alonzio status        Your address, new messages, and every agent on this machine
